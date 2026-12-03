@@ -3639,13 +3639,17 @@ async function accLoad(){
   catch(e){ACC.msg='No se pudo cargar la lista: '+(e.code||e.message)}
   ACC.busy=false;if(UI.view==='access')render();
 }
+const ACC_HIDE=['skola','ruzicnjak','lotrscak','kids garden','san rafael'];
+const accNorm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+const accVisible=s=>!ACC_HIDE.some(h=>accNorm(s.short)===h||accNorm(s.name)===h||accNorm(s.name).startsWith(h));
 const accName=id=>(S.schools[id]&&(S.schools[id].short||S.schools[id].name))||id;
 function viewAccess(){
   if(!real())return `<div class="empty"><b>Accesos</b>Esta pantalla solo existe en la versión publicada con inicio de sesión.</div>`;
   const P=window.PPFB.profile,sup=P.rol==='superadmin';
   if(sup&&ACC.users===null&&!ACC.busy&&!ACC.tried){ACC.tried=true;accLoad()}
-  const schools=sup?allSchools():schoolList();
+  const schools=(sup?allSchools():schoolList()).filter(accVisible);
   const roles=sup?[['colaborador','Colaboración (puede editar)'],['lectura','Solo lectura'],['admin','Responsable de colegio'],['superadmin','Fundación Parentes (toda la red)']]:[['colaborador','Colaboración (puede editar)'],['lectura','Solo lectura']];
+  const rsel=(kind,k,cur)=>`<select class="input" style="width:auto;padding:2px 6px;font-size:13px" data-accrol="${kind}" data-k="${esc(k)}">${[['colaborador','Colaboración'],['lectura','Solo lectura'],['admin','Responsable'],['superadmin','Parentes']].map(([v,l])=>`<option value="${v}" ${v===cur?'selected':''}>${l}</option>`).join('')}</select>`;
   const rl=r=>({colaborador:'Colaboración',lectura:'Solo lectura',admin:'Responsable',superadmin:'Parentes'})[r]||r;
   const form=`<div class="card"><h3 style="margin:0 0 6px">Invitar a una persona</h3>
     <div class="help" style="margin-bottom:10px">La persona entra en la dirección de la plataforma con ese correo (Google o enlace por correo). No se envía ningún aviso automático: díselo tú.</div>
@@ -3659,8 +3663,8 @@ function viewAccess(){
   let lists='';
   if(sup){
     const inv=(ACC.invites||[]).sort((a,b)=>a.email.localeCompare(b.email)),us=(ACC.users||[]).sort((a,b)=>(a.email||'').localeCompare(b.email||''));
-    lists=`<div class="card"><h3 style="margin:0 0 6px">Invitaciones pendientes</h3>${ACC.invites===null?'<div class="help">Cargando…</div>':inv.length?inv.map(i=>`<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;padding:4px 0;border-top:1px solid var(--line)"><span><b>${esc(i.email)}</b> · ${esc(rl(i.rol))}${(i.schools||[]).length?' · '+esc(i.schools.map(accName).join(', ')):''}</span><button class="btn sm" data-acc="delinv" data-k="${esc(i.email)}" type="button">Quitar</button></div>`).join(''):'<div class="help">No hay invitaciones pendientes.</div>'}</div>
-    <div class="card"><h3 style="margin:0 0 6px">Personas con acceso</h3>${ACC.users===null?'<div class="help">Cargando…</div>':us.length?us.map(u=>`<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;padding:4px 0;border-top:1px solid var(--line)"><span><b>${esc(u.nombre||u.email)}</b> <span class="muted">${esc(u.email)}</span> · ${esc(rl(u.rol))}${(u.schools||[]).length?' · '+esc(u.schools.map(accName).join(', ')):''}${u.activo===false?' · <b style="color:var(--bad)">desactivada</b>':''}</span>
+    lists=`<div class="card"><h3 style="margin:0 0 6px">Invitaciones pendientes</h3>${ACC.invites===null?'<div class="help">Cargando…</div>':inv.length?inv.map(i=>`<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;padding:4px 0;border-top:1px solid var(--line)"><span><b>${esc(i.email)}</b> · ${rsel('inv',i.email,i.rol)}${(i.schools||[]).length?' · '+esc(i.schools.map(accName).join(', ')):''}</span><button class="btn sm" data-acc="delinv" data-k="${esc(i.email)}" type="button">Quitar</button></div>`).join(''):'<div class="help">No hay invitaciones pendientes.</div>'}</div>
+    <div class="card"><h3 style="margin:0 0 6px">Personas con acceso</h3>${ACC.users===null?'<div class="help">Cargando…</div>':us.length?us.map(u=>`<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;padding:4px 0;border-top:1px solid var(--line)"><span><b>${esc(u.nombre||u.email)}</b> <span class="muted">${esc(u.email)}</span> · ${u.uid===P.uid?esc(rl(u.rol)):rsel('user',u.uid,u.rol)}${(u.schools||[]).length?' · '+esc(u.schools.map(accName).join(', ')):''}${u.activo===false?' · <b style="color:var(--bad)">desactivada</b>':''}</span>
       <span>${u.uid===P.uid?'<span class="muted">(tú)</span>':`<button class="btn sm" data-acc="active" data-k="${u.uid}" data-v="${u.activo===false?'1':'0'}" type="button">${u.activo===false?'Reactivar':'Desactivar'}</button> <button class="btn sm" data-acc="deluser" data-k="${u.uid}" type="button">Quitar</button>`}</span></div>`).join(''):'<div class="help">Todavía no ha entrado nadie.</div>'}</div>
     <div class="card"><h3 style="margin:0 0 6px">Datos</h3>
       <div class="help" style="margin-bottom:10px"><b>Copia de seguridad:</b> descarga todo en un archivo. Guárdalo en Drive una vez al mes.<br><b>Importar:</b> carga un archivo de copia (por ejemplo, el de los datos iniciales). Lo que ya exista con el mismo identificador se sobrescribe.</div>
@@ -3704,6 +3708,9 @@ document.addEventListener('click',async e=>{
     else if(a==='export')await accExport();
   }catch(err){toast('No se pudo hacer: '+(err.code||err.message))}
 });
+document.addEventListener('change',async e=>{const t=e.target;if(!t||!t.dataset||!t.dataset.accrol||!real())return;
+  try{if(t.dataset.accrol==='user')await window.PPFB.setUserRole(t.dataset.k,t.value);else await window.PPFB.setInviteRole(t.dataset.k,t.value);
+    toast('Acceso cambiado');await accLoad()}catch(err){toast('No se pudo cambiar: '+(err.code||err.message));await accLoad()}});
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='acc-file'&&e.target.files[0]){const f=e.target.files[0];e.target.value='';accImport(f)}});
 
 boot();

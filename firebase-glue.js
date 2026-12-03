@@ -152,6 +152,8 @@ if (CFG && window.PPAuth) {
       },
       deleteInvite: email => deleteDoc(doc(db, "invites", email)),
       setUserActive: (uid, activo) => updateDoc(doc(db, "users", uid), { activo }),
+      setUserRole: (uid, rol) => updateDoc(doc(db, "users", uid), { rol }),
+      setInviteRole: (email, rol) => updateDoc(doc(db, "invites", email), { rol }),
       deleteUser: uid => deleteDoc(doc(db, "users", uid))
     };
     window.PPFB = api;
